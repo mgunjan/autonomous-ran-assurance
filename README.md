@@ -21,8 +21,8 @@ As mobile networks evolve from **O-RAN** toward **AI-RAN** and **6G**, autonomou
         │
         ├──▶ [1] o1-evidence-demo     Observational-equivalence fault benchmark
         │                             (netopeer2 + Clixon + pre-registered rule)
-        ├──▶ [2] o1-netconfd-rs       Crash-safe pure-Rust O1/NETCONF server
-        │                             (8/8 attribution, atomic commit state machine)
+        ├──▶ [2] o1-netconfd-rs       Zero-/dev/shm Rust O1 sidecar for GPU O-CU/O-DU
+        │                             (7/7 lost-reply attribution, hash-chained WAL)
         └──▶ [3] cqr-cross-layer-demo Cross-layer 5G Core + O1 service gate
                                       (11 scenarios separating Q1, Q2, and Q3)
 ```
@@ -34,7 +34,7 @@ As mobile networks evolve from **O-RAN** toward **AI-RAN** and **6G**, autonomou
 | Pillar | Repository / Folder | What It Provides |
 | :--- | :--- | :--- |
 | **O1 Multi-Server Provenance Benchmark & IEEE Paper** | **[`mgunjan/o1-evidence-demo`](https://github.com/mgunjan/o1-evidence-demo)** | 8-case observational-equivalence NETCONF fault harness (`T0–T6`), SHA-256 pre-registered standards decision rule, 10-run latency data, `netopeer2/sysrepo` + `Clixon` baselines, rule-based agent ledger (`S1–S4`), and IEEE RRSA 2026 paper & slides. |
-| **Crash-Safe Rust O1 / NETCONF Reference Server** | **[`mgunjan/o1-netconfd-rs`](https://github.com/mgunjan/o1-netconfd-rs)** | Zero-C-dependency, platform-agnostic Rust NETCONF-over-SSH server (`tokio` + `russh` + `quick-xml`) with atomic `PendingCommitState` WAL persistence and durable `RFC 6470` / `RFC 5277` replay—achieving **8/8 `D` (`0` misattributions)** across crash restarts. |
+| **Crash-Safe Rust O1 Sidecar for GPU `O-CU` / `O-DU`** | **[`mgunjan/o1-netconfd-rs`](https://github.com/mgunjan/o1-netconfd-rs)** | Zero-C-dependency, zero-`/dev/shm` Rust NETCONF-over-SSH sidecar (`tokio` + `russh` + `quick-xml`, native `aarch64` Grace/BlueField-3 DPU and `x86_64`) with atomic `PendingCommitState` WAL persistence and durable `RFC 6470` / `RFC 5277` replay—achieving **7/7 lost-reply `D` (`0` misattributions)** across crash restarts without CUDA/DPDK shared-memory contention. |
 | **Cross-Layer Service Assurance (`Q1 ≠ Q2 ≠ Q3`)** | **[`./cqr-cross-layer-demo`](./cqr-cross-layer-demo)** | Runnable 11-scenario CQR-derived simulation across **5G Core** and **O-RAN O1** plus an offline interactive trace viewer (`RRSA-Demo.html`) and standalone `RFC 6242` XML pipe probe (`netconf_probe.py`), demonstrating why configuration state, operation receipts, and protected-service SLAs must be verified independently. |
 
 ---
