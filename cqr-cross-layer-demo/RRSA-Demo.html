@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof Before Spec · IEEE RRSA</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.55 system-ui,sans-serif; background: #101921; color: #eef6fb; }
+* { box-sizing: border-box; }
+body { margin: auto; max-width: 74rem; padding: clamp(1rem,4vw,3rem); }
+header { border-bottom: 1px solid #435660; padding-bottom: 1.5rem; }
+h1 { font-size: clamp(2rem,5vw,3.6rem); line-height: 1.08; margin: .4rem 0 .8rem; max-width: 18ch; letter-spacing: -.045em; }
+p { margin: .25rem 0 .75rem; }
+.eyebrow { color: #87e3c8; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; font-size: .78rem; }
+.subtle { color: #b9cbd5; }
+a { color: #87e3c8; }
+.comparison { margin-top: 1.35rem; border-color: #668f85; }
+.comparison table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-size: .94rem; }
+.comparison th, .comparison td { text-align: left; padding: .55rem .35rem; border-bottom: 1px solid #435660; vertical-align: top; }
+button { font: inherit; color: #87e3c8; background: none; border: 0; text-decoration: underline; cursor: pointer; text-align: left; padding: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.3rem 0; }
+label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 650; max-width: 100%; }
+select { font: inherit; color: inherit; background: #20323f; border: 1px solid #6d8794; border-radius: .35rem; padding: .55rem; max-width: 100%; }
+:focus-visible { outline: 2px solid #87e3c8; outline-offset: 3px; }
+article { border: 1px solid #435660; border-radius: .55rem; background: #16242e; padding: 1.1rem; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .8rem; margin-bottom: 1rem; }
+h2,h3 { margin: 0 0 .55rem; line-height: 1.2; }
+h3 { font-size: 1.1rem; }
+dl { margin: 0; }
+dt { color: #b9cbd5; font-size: .88rem; margin-top: .65rem; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.status { color: #87e3c8; }
+.status[data-verified="false"] { color: #ffcb85; }
+summary { cursor: pointer; padding: .45rem 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0b141b; padding: .8rem; border-radius: .3rem; }
+code { overflow-wrap: anywhere; }
+footer { margin-top: 1.5rem; font-size: .92rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">IEEE RRSA · Pre-standards demonstration</div>
+  <h1>Proof Before Spec</h1>
+  <p class="subtle">When is an autonomous network change complete? An executable O-RAN O1 case for 6G standardization.</p>
+  <p class="subtle">Offline replay of Python runs with simulated controller state and synthetic service measurements.</p>
+</header>
+<main>
+  <article class="comparison">
+    <h2>Same O1 read-back, different histories</h2>
+    <p>The SMO requests an unlock of a simulated O-DU cell. Both runs time out and read back the same cell state.</p>
+    <table>
+      <thead><tr><th scope="col">What happened in the simulation</th><th scope="col">O1 read-back</th><th scope="col">Can the SMO confirm its action?</th></tr></thead>
+      <tbody id="comparison"></tbody>
+    </table>
+    <p><strong>Question for RRSA</strong> · Can an existing management and audit interface tie the observed effect to the original operation after a timeout?</p>
+  </article>
+  <div class="controls">
+    <label for="domain">Controller adapter<select id="domain"></select></label>
+    <label for="scenario">Scenario<select id="scenario"></select></label>
+  </div>
+  <section aria-live="polite" aria-atomic="true">
+    <h2 id="verdict" class="status"></h2>
+    <p id="description"></p>
+    <p><strong>Proposed acceptance rule</strong> · <span id="rule"></span></p>
+    <div class="grid">
+      <article>
+        <h3>Evidence &amp; permit</h3>
+        <dl id="evidence"></dl>
+      </article>
+      <article>
+        <h3>Controller &amp; receipt</h3>
+        <dl id="operation"></dl>
+      </article>
+      <article>
+        <h3>Service verification</h3>
+        <dl id="verification"></dl>
+      </article>
+    </div>
+  </section>
+  <details>
+    <summary>Inspect the exported trace</summary>
+    <pre id="trace"></pre>
+  </details>
+</main>
+<footer class="subtle">
+  <p><strong>Proposed RRSA process</strong> · Agree on a failure case and expected outcome. Run the same case against independent implementations. Map the result to existing interfaces and draft requirements only for the remaining gaps.</p>
+  <p>The fixture models the RFC 6241 edit-config and get-config workflow using the 3GPP NRCellDU administrative state. The operation receipt is a separate research record. The simulation does not send NETCONF traffic.</p>
+  <p><a href="https://www.etsi.org/deliver/etsi_ts/128500_128599/128541/18.11.00_60/ts_128541v181100p.pdf">3GPP TS 28.541 v18.11.0</a> · <a href="https://www.rfc-editor.org/rfc/rfc6241.html#section-7">NETCONF operations</a></p>
+  <p><a href="https://engagestandards.ieee.org/ORAN-Summit-2026.html">IEEE workshop agenda</a> · <a href="https://github.com/mgunjan/autonomous-ran-assurance">Autonomous RAN Assurance</a></p>
+</footer>
+<script type="application/json" id="results">{
+  "schema": "rrsa-demo-traces-v2",
+  "runs": [
+    {
+      "domain": "5G core",
+      "case": "Verified recovery",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop",
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "remove_exact_owned_drop",
+        "arguments": {},
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8"
+      },
+      "request": {
+        "action_contract": "cqr-exact-drop-v1",
+        "action_id": "remove_exact_owned_drop",
+        "arguments": {},
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-core",
+        "permit_sha256": "c6f70c71d6cef9b530e717c1a844ffd5155760cb3caf9cf9031e02e3fa096309",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "96876deb78a8aad05bd13de490d89560671f7623fbea6ffa70dfba819838528f",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71",
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-core",
+          "subject_sha256": "9877e9a9c1432a39f989c58d252ebf97ef6767525c1d1822afa157576f3e9475",
+          "issued_wall_ns": 1795646516113415000,
+          "expires_wall_ns": 1795646576113415000
+        },
+        "mac": "bcb6c2ff80715a63f56bc015b1f8212f99cecd28873a67d4becfb8b5ec6841f4"
+      },
+      "receipt": {
+        "effect_id": "exact-drop-80629811bc21ca2436cd7ae3b3a472c9d2f4885dc5589917077d00df58c20c2e",
+        "observed_wall_ns": 1795646516134205000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-core",
+        "reason": "owned_drop_removed_not_service_verified",
+        "receipt_id": "core-ce6f6dc91503915ce1d20a1d1ec33c1c1d4bee7db0eb285f03885af52e454ec9",
+        "request_sha256": "ce6f6dc91503915ce1d20a1d1ec33c1c1d4bee7db0eb285f03885af52e454ec9",
+        "resource_version": "a7ad81969bb7aa6c69cfc659d36408130b843b17f3cc7e46b65502b30356052f",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516134205001,
+          "end_wall_ns": 1795646516134205101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516134205001,
+          "end_wall_ns": 1795646516134205101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": true,
+        "reasons": [],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "eligible_for_handoff",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": null,
+      "case_passed": true
+    },
+    {
+      "domain": "5G core",
+      "case": "Target replaced",
+      "owner_decision": "refused",
+      "refusal_reason": "owner_precondition_changed",
+      "requester_states": [
+        "outcome_unknown"
+      ],
+      "fixture_effects": 0,
+      "current_service_epoch": "service-generation-2",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop",
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "remove_exact_owned_drop",
+        "arguments": {},
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8"
+      },
+      "request": {
+        "action_contract": "cqr-exact-drop-v1",
+        "action_id": "remove_exact_owned_drop",
+        "arguments": {},
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-core",
+        "permit_sha256": "51723262748ae8d66488fa926302fe370a83a4e8d0b5d8ce651edf55dba9a8a6",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "96876deb78a8aad05bd13de490d89560671f7623fbea6ffa70dfba819838528f",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71",
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-core",
+          "subject_sha256": "9877e9a9c1432a39f989c58d252ebf97ef6767525c1d1822afa157576f3e9475",
+          "issued_wall_ns": 1795646516138649000,
+          "expires_wall_ns": 1795646576138649000
+        },
+        "mac": "98c18b8b8ce1433c96bac723ef5ca701a3fb8bf305739d542bb455e77f98805f"
+      },
+      "receipt": null,
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516147340001,
+          "end_wall_ns": 1795646516147340101,
+          "sent": 20,
+          "received": 0,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516147340001,
+          "end_wall_ns": 1795646516147340101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "missing_post_effect_measurement:Affected service",
+          "missing_post_effect_measurement:Protected service",
+          "operation_not_applied:operation-1"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": null,
+      "case_passed": true
+    },
+    {
+      "domain": "5G core",
+      "case": "Reply lost, receipt found",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "outcome_unknown",
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop",
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "remove_exact_owned_drop",
+        "arguments": {},
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8"
+      },
+      "request": {
+        "action_contract": "cqr-exact-drop-v1",
+        "action_id": "remove_exact_owned_drop",
+        "arguments": {},
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-core",
+        "permit_sha256": "f0b2644b615ebe6f0de2a2b685d7926b966fcaf464510bb6e2a131e8d5ff5aa5",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "96876deb78a8aad05bd13de490d89560671f7623fbea6ffa70dfba819838528f",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71",
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-core",
+          "subject_sha256": "9877e9a9c1432a39f989c58d252ebf97ef6767525c1d1822afa157576f3e9475",
+          "issued_wall_ns": 1795646516147578000,
+          "expires_wall_ns": 1795646576147578000
+        },
+        "mac": "f5774b9f7b8a627484463eb789adb290ecb8b442098cc0004d528589487b92a8"
+      },
+      "receipt": {
+        "effect_id": "exact-drop-80629811bc21ca2436cd7ae3b3a472c9d2f4885dc5589917077d00df58c20c2e",
+        "observed_wall_ns": 1795646516155035000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-core",
+        "reason": "owned_drop_removed_not_service_verified",
+        "receipt_id": "core-0d4f409855f472df97eb159797c4feb31aa9bbc01684acc02e3cd9be2b1a4e02",
+        "request_sha256": "0d4f409855f472df97eb159797c4feb31aa9bbc01684acc02e3cd9be2b1a4e02",
+        "resource_version": "a7ad81969bb7aa6c69cfc659d36408130b843b17f3cc7e46b65502b30356052f",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516155035001,
+          "end_wall_ns": 1795646516155035101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516155035001,
+          "end_wall_ns": 1795646516155035101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": true,
+        "reasons": [],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "eligible_for_handoff",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": null,
+      "case_passed": true
+    },
+    {
+      "domain": "5G core",
+      "case": "Reply lost, no receipt",
+      "owner_decision": "unknown",
+      "refusal_reason": null,
+      "requester_states": [
+        "outcome_unknown",
+        "outcome_unknown"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop",
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "remove_exact_owned_drop",
+        "arguments": {},
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8"
+      },
+      "request": {
+        "action_contract": "cqr-exact-drop-v1",
+        "action_id": "remove_exact_owned_drop",
+        "arguments": {},
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-core",
+        "permit_sha256": "a7c1994420aff8027d3957c0f291e984db8a4ed154037eec954efbc9e03d9777",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "96876deb78a8aad05bd13de490d89560671f7623fbea6ffa70dfba819838528f",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71",
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-core",
+          "subject_sha256": "9877e9a9c1432a39f989c58d252ebf97ef6767525c1d1822afa157576f3e9475",
+          "issued_wall_ns": 1795646516163582000,
+          "expires_wall_ns": 1795646576163582000
+        },
+        "mac": "85e05f3e71e05abdfe0a6dbd551f7ad17fd9330b57abeb0a166705221c13704f"
+      },
+      "receipt": null,
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516177760001,
+          "end_wall_ns": 1795646516177760101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516177760001,
+          "end_wall_ns": 1795646516177760101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "missing_post_effect_measurement:Affected service",
+          "missing_post_effect_measurement:Protected service",
+          "operation_not_applied:operation-1"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": null,
+      "case_passed": true
+    },
+    {
+      "domain": "5G core",
+      "case": "Protected service harmed",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop",
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "remove_exact_owned_drop",
+        "arguments": {},
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8"
+      },
+      "request": {
+        "action_contract": "cqr-exact-drop-v1",
+        "action_id": "remove_exact_owned_drop",
+        "arguments": {},
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "416bedc4e05c4188a0b3b8ebfd8fe219d1be7a2ae2da2a2a839f614d7adafed8",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-core",
+        "permit_sha256": "e32be1bceb99fc899d5e42bb59882cc442715ac87c96cc7db1cbbb8f06c10839",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "96876deb78a8aad05bd13de490d89560671f7623fbea6ffa70dfba819838528f",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "91c26342579995a312a99ff212057ac3c5c394f0dd67dcf387dcb8a8ecd56d71",
+          "resource_id": "CQR_EXPERIMENT/exact-owned-drop"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-core",
+          "subject_sha256": "9877e9a9c1432a39f989c58d252ebf97ef6767525c1d1822afa157576f3e9475",
+          "issued_wall_ns": 1795646516177975000,
+          "expires_wall_ns": 1795646576177975000
+        },
+        "mac": "0cab96965384ff1f2221d6de4a75c280360a56d782fb0ef43077e8fe40f09871"
+      },
+      "receipt": {
+        "effect_id": "exact-drop-80629811bc21ca2436cd7ae3b3a472c9d2f4885dc5589917077d00df58c20c2e",
+        "observed_wall_ns": 1795646516184680000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-core",
+        "reason": "owned_drop_removed_not_service_verified",
+        "receipt_id": "core-564a61f4e731e045a8b0d30b0c97d8ae5782e5838da3ef82a1119336c34aef71",
+        "request_sha256": "564a61f4e731e045a8b0d30b0c97d8ae5782e5838da3ef82a1119336c34aef71",
+        "resource_version": "a7ad81969bb7aa6c69cfc659d36408130b843b17f3cc7e46b65502b30356052f",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516184680001,
+          "end_wall_ns": 1795646516184680101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516184680001,
+          "end_wall_ns": 1795646516184680101,
+          "sent": 20,
+          "received": 12,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "protected_service_harm:Protected service",
+          "service_not_verified:Protected service"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": null,
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Verified recovery",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "0a9784c3fc6820a9fe700c093fa1e9322acc567fb4543d9e2a56b1c913a8248b",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516188648000,
+          "expires_wall_ns": 1795646576188648000
+        },
+        "mac": "dbb7aad053540e7a27f439f2fc2c71983d09be318b05f97baa848a82dcbdafb2"
+      },
+      "receipt": {
+        "effect_id": "cell-unlock-1aa804a080a56cb13c5e56f131ea5d974ea95a25a240f555168039fd08d60b9b",
+        "observed_wall_ns": 1795646516197259000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-ran",
+        "reason": "cell_administrative_state_changed",
+        "receipt_id": "ran-1aa804a080a56cb13c5e56f131ea5d974ea95a25a240f555168039fd08d60b9b",
+        "request_sha256": "1aa804a080a56cb13c5e56f131ea5d974ea95a25a240f555168039fd08d60b9b",
+        "resource_version": "fixture-rev-8",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516197259001,
+          "end_wall_ns": 1795646516197259101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516197259001,
+          "end_wall_ns": 1795646516197259101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": true,
+        "reasons": [],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "eligible_for_handoff",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "UNLOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 0
+      },
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Target replaced",
+      "owner_decision": "refused",
+      "refusal_reason": "owner_precondition_changed",
+      "requester_states": [
+        "outcome_unknown"
+      ],
+      "fixture_effects": 0,
+      "current_service_epoch": "service-generation-2",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "268d8b4f939898e396b54015ec6fd3d69222bb18d038d49e6d14a6442a96980b",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516201416000,
+          "expires_wall_ns": 1795646576201416000
+        },
+        "mac": "381ba107a72665d996b04850a6b645290667d466f25a7a34a932b6f131bd227f"
+      },
+      "receipt": null,
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516209991001,
+          "end_wall_ns": 1795646516209991101,
+          "sent": 20,
+          "received": 0,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516209991001,
+          "end_wall_ns": 1795646516209991101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "missing_post_effect_measurement:Affected service",
+          "missing_post_effect_measurement:Protected service",
+          "operation_not_applied:operation-1"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "LOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 0
+      },
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Reply lost, receipt found",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "outcome_unknown",
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "0a48fa54a1e133889e2167681fdf1de20b8c5c711db3165df0c958aba93cdcda",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516210157000,
+          "expires_wall_ns": 1795646576210157000
+        },
+        "mac": "2dae73ce5ea75d21f625aaf5cd4aa4f68ccdaba4ec7a791ffbc8953b616b5582"
+      },
+      "receipt": {
+        "effect_id": "cell-unlock-53f4b1fb5c018a9e13d56021d55b59a7f984272be5ac53fd25e2245d4248528d",
+        "observed_wall_ns": 1795646516218098000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-ran",
+        "reason": "cell_administrative_state_changed",
+        "receipt_id": "ran-53f4b1fb5c018a9e13d56021d55b59a7f984272be5ac53fd25e2245d4248528d",
+        "request_sha256": "53f4b1fb5c018a9e13d56021d55b59a7f984272be5ac53fd25e2245d4248528d",
+        "resource_version": "fixture-rev-8",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516218098001,
+          "end_wall_ns": 1795646516218098101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516218098001,
+          "end_wall_ns": 1795646516218098101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": true,
+        "reasons": [],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "eligible_for_handoff",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "UNLOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 0
+      },
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Reply lost, no receipt",
+      "owner_decision": "unknown",
+      "refusal_reason": null,
+      "requester_states": [
+        "outcome_unknown",
+        "outcome_unknown"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "7b1acc4e9895bb553dabc5c5ab75de92a795024b115d1b9a1c81ac51aed639ee",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516225880000,
+          "expires_wall_ns": 1795646576225880000
+        },
+        "mac": "1ed00369a0b8912be153f16043b20eb267873b0e4d37539bdd4a07a3bf63d93f"
+      },
+      "receipt": null,
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516237347001,
+          "end_wall_ns": 1795646516237347101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516237347001,
+          "end_wall_ns": 1795646516237347101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "missing_post_effect_measurement:Affected service",
+          "missing_post_effect_measurement:Protected service",
+          "operation_not_applied:operation-1"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "UNLOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 0
+      },
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Protected service harmed",
+      "owner_decision": "applied",
+      "refusal_reason": null,
+      "requester_states": [
+        "applied"
+      ],
+      "fixture_effects": 1,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "d332ead079fb8796fa926e87535a3615d5d45742e52e8dc7711dba94a260f229",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516237502000,
+          "expires_wall_ns": 1795646576237502000
+        },
+        "mac": "bd5db5795c9fcb41c6ab39fb393093f9208a972ad58a1d6bd330c390a0325868"
+      },
+      "receipt": {
+        "effect_id": "cell-unlock-d62cacf3fc5ca4597dd52403a632494fcea0fa505a603b48ebfc01c9fafb3f02",
+        "observed_wall_ns": 1795646516243610000,
+        "operation_id": "operation-1",
+        "outcome": "applied",
+        "owner_id": "fixture-ran",
+        "reason": "cell_administrative_state_changed",
+        "receipt_id": "ran-d62cacf3fc5ca4597dd52403a632494fcea0fa505a603b48ebfc01c9fafb3f02",
+        "request_sha256": "d62cacf3fc5ca4597dd52403a632494fcea0fa505a603b48ebfc01c9fafb3f02",
+        "resource_version": "fixture-rev-8",
+        "schema": "telco-operation-receipt-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service"
+      },
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516243610001,
+          "end_wall_ns": 1795646516243610101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516243610001,
+          "end_wall_ns": 1795646516243610101,
+          "sent": 20,
+          "received": 12,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "protected_service_harm:Protected service",
+          "service_not_verified:Protected service"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "UNLOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 0
+      },
+      "case_passed": true
+    },
+    {
+      "domain": "O-RAN O1 simulation",
+      "case": "Same state, different writer",
+      "owner_decision": "unknown",
+      "refusal_reason": null,
+      "requester_states": [
+        "outcome_unknown",
+        "outcome_unknown"
+      ],
+      "fixture_effects": 0,
+      "current_service_epoch": "service-generation-1",
+      "evidence": {
+        "schema": "rrsa-demo-evidence-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "target": {
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "expected_version": "fixture-rev-7"
+        },
+        "observer": "fixture-inventory",
+        "signal": "degraded"
+      },
+      "proposal": {
+        "action": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e"
+      },
+      "request": {
+        "action_contract": "sim-o1-nrcelldu-v1",
+        "action_id": "unlock_nr_cell_du",
+        "arguments": {
+          "administrativeState": "UNLOCKED"
+        },
+        "authority_epoch": "authority-1",
+        "build_sha256": "2b5ab8c60c7e8782d9612f5c8b0b34cd2aca9044dffcc3611602f2c05e9641a0",
+        "evidence_sha256": "3b2a320cfbece0e7be7aaca192a9b1def90f510735a814137fe90ebc965c702e",
+        "incident_id": "incident-1",
+        "intent_version": "intent-1",
+        "operation_id": "operation-1",
+        "owner_id": "fixture-ran",
+        "permit_sha256": "065aaddeb51a17db253745e47e204dabfcc618080dcb3a5cc80e277ee85c4a3e",
+        "policy_version": "operator-policy-1",
+        "proposal_sha256": "6096110bd6f925d246950ed0308f24fcbcb7061a2a5e4cd68f56077784e876e2",
+        "schema": "telco-operation-request-v1",
+        "service_epoch": "service-generation-1",
+        "service_id": "demo-service",
+        "target": {
+          "expected_version": "fixture-rev-7",
+          "resource_id": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17"
+        },
+        "tenant_id": "fixture-tenant",
+        "verification_contract_sha256": "790cff91b4d06737ec50054ff4185e3d95dda73a67a4d40cef0a24f0cfdc115e"
+      },
+      "permit": {
+        "claims": {
+          "schema": "telco-owner-permit-v1",
+          "issuer": "fixture-policy-gate",
+          "audience": "fixture-ran",
+          "subject_sha256": "51a3e07acc5add8a09779134c61405e313c37ceee1f1fc5e710e40944d7253e4",
+          "issued_wall_ns": 1795646516247027000,
+          "expires_wall_ns": 1795646576247027000
+        },
+        "mac": "5b39a2fde78be206faedf9333b1fa5a56b453bc43278a1877ca096678a083412"
+      },
+      "receipt": null,
+      "verification_profile": {
+        "affected": [
+          "Affected service"
+        ],
+        "protected": [
+          "Protected service"
+        ],
+        "observer": "fixture-service-probe",
+        "minimum_sent": 20
+      },
+      "measurements": [
+        {
+          "id": "Affected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Affected service",
+          "start_wall_ns": 1795646516256860001,
+          "end_wall_ns": 1795646516256860101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        },
+        {
+          "id": "Protected service",
+          "observer": "fixture-service-probe",
+          "service_id": "demo-service",
+          "service_epoch": "service-generation-1",
+          "flow": "Protected service",
+          "start_wall_ns": 1795646516256860001,
+          "end_wall_ns": 1795646516256860101,
+          "sent": 20,
+          "received": 20,
+          "send_errors": 0
+        }
+      ],
+      "verification": {
+        "schema": "telco-service-verification-v1",
+        "service_id": "demo-service",
+        "service_epoch": "service-generation-1",
+        "verified": false,
+        "reasons": [
+          "missing_post_effect_measurement:Affected service",
+          "missing_post_effect_measurement:Protected service",
+          "operation_not_applied:operation-1"
+        ],
+        "required_operations": [
+          "operation-1"
+        ],
+        "measurement_ids": [
+          "Affected service",
+          "Protected service"
+        ],
+        "closure": "unresolved",
+        "limits": "Trusted observer and complete inventory assumed; no causal proof or automatic incident closure."
+      },
+      "o1": {
+        "scope": "O1 management workflow simulation",
+        "operation": {
+          "rpc": "edit-config",
+          "target_datastore": "running",
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "UNLOCKED"
+        },
+        "before": {
+          "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+          "administrativeState": "LOCKED"
+        },
+        "readback": {
+          "rpc": "get-config",
+          "source_datastore": "running",
+          "result": {
+            "resource": "ManagedElement=odu-1,GNBDUFunction=du-1,NRCellDU=cell-17",
+            "administrativeState": "UNLOCKED"
+          }
+        },
+        "original_effect_attributed_by_readback": false,
+        "alternate_writer_effects": 1
+      },
+      "case_passed": true
+    }
+  ],
+  "readback_comparison": {
+    "cases": [
+      "Reply lost, no receipt",
+      "Same state, different writer"
+    ],
+    "passed": true
+  }
+}</script>
+<script>
+"use strict";
+const {runs, readback_comparison: comparison} = JSON.parse(document.getElementById("results").textContent);
+const domain = document.getElementById("domain");
+const scenario = document.getElementById("scenario");
+const labels = {
+  applied: "Applied", refused: "Refused before action",
+  unknown: "No confirmed outcome", outcome_unknown: "Outcome unknown",
+  owner_precondition_changed: "Service or target changed before execution"
+};
+const descriptions = {
+  "Verified recovery": "The owner applies one action, and the verifier confirms delivery for both services.",
+  "Target replaced": "The owner sees a different service generation and refuses. The requester has no structured refusal receipt.",
+  "Reply lost, receipt found": "The requester reopens its journal and retrieves the original receipt. One effect is recorded.",
+  "Reply lost, no receipt": "The requester cannot confirm the action and leaves the incident unresolved. The fixture shows one effect.",
+  "Same state, different writer": "The original request never reaches the node. An independent writer unlocks the cell, and both synthetic services are healthy.",
+  "Protected service harmed": "The action is applied and the affected service recovers. Loss on the protected service blocks handoff."
+};
+
+const rules = {
+  "Verified recovery": "Require a bound receipt and passing observations for the affected and protected services.",
+  "Target replaced": "A changed service generation must block the action. Without a bound refusal receipt, preserve requester uncertainty.",
+  "Reply lost, receipt found": "Reconcile the original operation by identity. A status lookup must create zero additional effects.",
+  "Reply lost, no receipt": "Keep the operation outcome unknown and block handoff when the receipt cannot be retrieved.",
+  "Same state, different writer": "A matching configuration read-back cannot establish the origin of the change. Preserve the original operation’s unknown outcome.",
+  "Protected service harmed": "An applied receipt and restored target service are insufficient when a protected service fails its checks."
+};
+
+function setOptions(select, values) {
+  select.replaceChildren(...values.map(value => new Option(value, value)));
+}
+
+function putRows(id, rows) {
+  const elements = rows.flatMap(([label, value]) => {
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    return [term, detail];
+  });
+  document.getElementById(id).replaceChildren(...elements);
+}
+
+function render() {
+  const run = runs.find(item => item.domain === domain.value && item.case === scenario.value);
+  const verdict = document.getElementById("verdict");
+  verdict.textContent = run.verification.verified ? "Eligible for handoff" : "Incident unresolved";
+  verdict.dataset.verified = run.verification.verified;
+  document.getElementById("description").textContent = descriptions[run.case];
+  document.getElementById("rule").textContent = rules[run.case];
+  putRows("evidence", [
+    ["Requested action", run.o1 ? "Unlock NRCellDU over simulated O1" : run.request.action_id.replaceAll("_", " ")],
+    ...(run.o1 ? [["Configuration before → read-back", run.o1.before.administrativeState + " → " + run.o1.readback.result.administrativeState]] : []),
+    ["Target", run.request.target.resource_id],
+    ["Expected revision", run.request.target.expected_version],
+    ["Evidence generation → current generation", run.evidence.service_epoch + " → " + run.current_service_epoch],
+    ["Permit audience", run.permit.claims.audience]
+  ]);
+  putRows("operation", [
+    ["Owner decision observed in fixture", labels[run.owner_decision]],
+    ["Requester journal", run.requester_states.map(state => labels[state]).join(" → ")],
+    ["Receipt available to requester", run.receipt ? "Yes · " + run.receipt.resource_version : "No"],
+    ["Effects from original request (fixture ground truth)", run.fixture_effects],
+    ...(run.o1 ? [["Effects from other writers (fixture ground truth)", run.o1.alternate_writer_effects]] : []),
+    ...(run.refusal_reason ? [["Refusal reason", labels[run.refusal_reason]]] : [])
+  ]);
+  putRows("verification", [
+    ...run.measurements.map(m => [m.flow, m.received + " / " + m.sent + " synthetic deliveries"]),
+    ["Verification reasons", run.verification.reasons.length ? run.verification.reasons.join(" · ") : "All required checks passed"]
+  ]);
+  document.getElementById("trace").textContent = JSON.stringify(run, null, 2);
+}
+
+function selectCase(adapter, name) {
+  domain.value = adapter;
+  setOptions(scenario, runs.filter(run => run.domain === adapter).map(run => run.case));
+  if (name) scenario.value = name;
+  render();
+}
+
+const comparisonRuns = comparison.cases.map(name => runs.find(run => run.o1 && run.case === name));
+document.getElementById("comparison").replaceChildren(...comparisonRuns.map(run => {
+  const row = document.createElement("tr");
+  const name = document.createElement("th");
+  name.scope = "row";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = run.fixture_effects ? "Original request applied" : "Another writer applied the change";
+  button.addEventListener("click", () => selectCase(run.domain, run.case));
+  name.append(button);
+  const value = document.createElement("td");
+  value.textContent = run.o1.readback.result.administrativeState;
+  const outcome = document.createElement("td");
+  outcome.textContent = labels[run.requester_states.at(-1)];
+  row.append(name, value, outcome);
+  return row;
+}));
+
+setOptions(domain, [...new Set(runs.map(run => run.domain))]);
+domain.addEventListener("change", () => selectCase(domain.value));
+scenario.addEventListener("change", render);
+selectCase(comparisonRuns[0].domain, comparisonRuns[0].case);
+</script>
+</body>
+</html>

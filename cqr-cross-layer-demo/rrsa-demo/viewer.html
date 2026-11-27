@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof Before Spec · IEEE RRSA</title>
+<style>
+:root { color-scheme: dark; font: 16px/1.55 system-ui,sans-serif; background: #101921; color: #eef6fb; }
+* { box-sizing: border-box; }
+body { margin: auto; max-width: 74rem; padding: clamp(1rem,4vw,3rem); }
+header { border-bottom: 1px solid #435660; padding-bottom: 1.5rem; }
+h1 { font-size: clamp(2rem,5vw,3.6rem); line-height: 1.08; margin: .4rem 0 .8rem; max-width: 18ch; letter-spacing: -.045em; }
+p { margin: .25rem 0 .75rem; }
+.eyebrow { color: #87e3c8; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; font-size: .78rem; }
+.subtle { color: #b9cbd5; }
+a { color: #87e3c8; }
+.comparison { margin-top: 1.35rem; border-color: #668f85; }
+.comparison table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-size: .94rem; }
+.comparison th, .comparison td { text-align: left; padding: .55rem .35rem; border-bottom: 1px solid #435660; vertical-align: top; }
+button { font: inherit; color: #87e3c8; background: none; border: 0; text-decoration: underline; cursor: pointer; text-align: left; padding: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.3rem 0; }
+label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 650; max-width: 100%; }
+select { font: inherit; color: inherit; background: #20323f; border: 1px solid #6d8794; border-radius: .35rem; padding: .55rem; max-width: 100%; }
+:focus-visible { outline: 2px solid #87e3c8; outline-offset: 3px; }
+article { border: 1px solid #435660; border-radius: .55rem; background: #16242e; padding: 1.1rem; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .8rem; margin-bottom: 1rem; }
+h2,h3 { margin: 0 0 .55rem; line-height: 1.2; }
+h3 { font-size: 1.1rem; }
+dl { margin: 0; }
+dt { color: #b9cbd5; font-size: .88rem; margin-top: .65rem; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.status { color: #87e3c8; }
+.status[data-verified="false"] { color: #ffcb85; }
+summary { cursor: pointer; padding: .45rem 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #0b141b; padding: .8rem; border-radius: .3rem; }
+code { overflow-wrap: anywhere; }
+footer { margin-top: 1.5rem; font-size: .92rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">IEEE RRSA · Pre-standards demonstration</div>
+  <h1>Proof Before Spec</h1>
+  <p class="subtle">When is an autonomous network change complete? An executable O-RAN O1 case for 6G standardization.</p>
+  <p class="subtle">Offline replay of Python runs with simulated controller state and synthetic service measurements.</p>
+</header>
+<main>
+  <article class="comparison">
+    <h2>Same O1 read-back, different histories</h2>
+    <p>The SMO requests an unlock of a simulated O-DU cell. Both runs time out and read back the same cell state.</p>
+    <table>
+      <thead><tr><th scope="col">What happened in the simulation</th><th scope="col">O1 read-back</th><th scope="col">Can the SMO confirm its action?</th></tr></thead>
+      <tbody id="comparison"></tbody>
+    </table>
+    <p><strong>Question for RRSA</strong> · Can an existing management and audit interface tie the observed effect to the original operation after a timeout?</p>
+  </article>
+  <div class="controls">
+    <label for="domain">Controller adapter<select id="domain"></select></label>
+    <label for="scenario">Scenario<select id="scenario"></select></label>
+  </div>
+  <section aria-live="polite" aria-atomic="true">
+    <h2 id="verdict" class="status"></h2>
+    <p id="description"></p>
+    <p><strong>Proposed acceptance rule</strong> · <span id="rule"></span></p>
+    <div class="grid">
+      <article>
+        <h3>Evidence &amp; permit</h3>
+        <dl id="evidence"></dl>
+      </article>
+      <article>
+        <h3>Controller &amp; receipt</h3>
+        <dl id="operation"></dl>
+      </article>
+      <article>
+        <h3>Service verification</h3>
+        <dl id="verification"></dl>
+      </article>
+    </div>
+  </section>
+  <details>
+    <summary>Inspect the exported trace</summary>
+    <pre id="trace"></pre>
+  </details>
+</main>
+<footer class="subtle">
+  <p><strong>Proposed RRSA process</strong> · Agree on a failure case and expected outcome. Run the same case against independent implementations. Map the result to existing interfaces and draft requirements only for the remaining gaps.</p>
+  <p>The fixture models the RFC 6241 edit-config and get-config workflow using the 3GPP NRCellDU administrative state. The operation receipt is a separate research record. The simulation does not send NETCONF traffic.</p>
+  <p><a href="https://www.etsi.org/deliver/etsi_ts/128500_128599/128541/18.11.00_60/ts_128541v181100p.pdf">3GPP TS 28.541 v18.11.0</a> · <a href="https://www.rfc-editor.org/rfc/rfc6241.html#section-7">NETCONF operations</a></p>
+  <p><a href="https://engagestandards.ieee.org/ORAN-Summit-2026.html">IEEE workshop agenda</a> · <a href="https://github.com/mgunjan/autonomous-ran-assurance">Autonomous RAN Assurance</a></p>
+</footer>
+<script type="application/json" id="results">__TRACE_DATA__</script>
+<script>
+"use strict";
+const {runs, readback_comparison: comparison} = JSON.parse(document.getElementById("results").textContent);
+const domain = document.getElementById("domain");
+const scenario = document.getElementById("scenario");
+const labels = {
+  applied: "Applied", refused: "Refused before action",
+  unknown: "No confirmed outcome", outcome_unknown: "Outcome unknown",
+  owner_precondition_changed: "Service or target changed before execution"
+};
+const descriptions = {
+  "Verified recovery": "The owner applies one action, and the verifier confirms delivery for both services.",
+  "Target replaced": "The owner sees a different service generation and refuses. The requester has no structured refusal receipt.",
+  "Reply lost, receipt found": "The requester reopens its journal and retrieves the original receipt. One effect is recorded.",
+  "Reply lost, no receipt": "The requester cannot confirm the action and leaves the incident unresolved. The fixture shows one effect.",
+  "Same state, different writer": "The original request never reaches the node. An independent writer unlocks the cell, and both synthetic services are healthy.",
+  "Protected service harmed": "The action is applied and the affected service recovers. Loss on the protected service blocks handoff."
+};
+
+const rules = {
+  "Verified recovery": "Require a bound receipt and passing observations for the affected and protected services.",
+  "Target replaced": "A changed service generation must block the action. Without a bound refusal receipt, preserve requester uncertainty.",
+  "Reply lost, receipt found": "Reconcile the original operation by identity. A status lookup must create zero additional effects.",
+  "Reply lost, no receipt": "Keep the operation outcome unknown and block handoff when the receipt cannot be retrieved.",
+  "Same state, different writer": "A matching configuration read-back cannot establish the origin of the change. Preserve the original operation’s unknown outcome.",
+  "Protected service harmed": "An applied receipt and restored target service are insufficient when a protected service fails its checks."
+};
+
+function setOptions(select, values) {
+  select.replaceChildren(...values.map(value => new Option(value, value)));
+}
+
+function putRows(id, rows) {
+  const elements = rows.flatMap(([label, value]) => {
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    return [term, detail];
+  });
+  document.getElementById(id).replaceChildren(...elements);
+}
+
+function render() {
+  const run = runs.find(item => item.domain === domain.value && item.case === scenario.value);
+  const verdict = document.getElementById("verdict");
+  verdict.textContent = run.verification.verified ? "Eligible for handoff" : "Incident unresolved";
+  verdict.dataset.verified = run.verification.verified;
+  document.getElementById("description").textContent = descriptions[run.case];
+  document.getElementById("rule").textContent = rules[run.case];
+  putRows("evidence", [
+    ["Requested action", run.o1 ? "Unlock NRCellDU over simulated O1" : run.request.action_id.replaceAll("_", " ")],
+    ...(run.o1 ? [["Configuration before → read-back", run.o1.before.administrativeState + " → " + run.o1.readback.result.administrativeState]] : []),
+    ["Target", run.request.target.resource_id],
+    ["Expected revision", run.request.target.expected_version],
+    ["Evidence generation → current generation", run.evidence.service_epoch + " → " + run.current_service_epoch],
+    ["Permit audience", run.permit.claims.audience]
+  ]);
+  putRows("operation", [
+    ["Owner decision observed in fixture", labels[run.owner_decision]],
+    ["Requester journal", run.requester_states.map(state => labels[state]).join(" → ")],
+    ["Receipt available to requester", run.receipt ? "Yes · " + run.receipt.resource_version : "No"],
+    ["Effects from original request (fixture ground truth)", run.fixture_effects],
+    ...(run.o1 ? [["Effects from other writers (fixture ground truth)", run.o1.alternate_writer_effects]] : []),
+    ...(run.refusal_reason ? [["Refusal reason", labels[run.refusal_reason]]] : [])
+  ]);
+  putRows("verification", [
+    ...run.measurements.map(m => [m.flow, m.received + " / " + m.sent + " synthetic deliveries"]),
+    ["Verification reasons", run.verification.reasons.length ? run.verification.reasons.join(" · ") : "All required checks passed"]
+  ]);
+  document.getElementById("trace").textContent = JSON.stringify(run, null, 2);
+}
+
+function selectCase(adapter, name) {
+  domain.value = adapter;
+  setOptions(scenario, runs.filter(run => run.domain === adapter).map(run => run.case));
+  if (name) scenario.value = name;
+  render();
+}
+
+const comparisonRuns = comparison.cases.map(name => runs.find(run => run.o1 && run.case === name));
+document.getElementById("comparison").replaceChildren(...comparisonRuns.map(run => {
+  const row = document.createElement("tr");
+  const name = document.createElement("th");
+  name.scope = "row";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = run.fixture_effects ? "Original request applied" : "Another writer applied the change";
+  button.addEventListener("click", () => selectCase(run.domain, run.case));
+  name.append(button);
+  const value = document.createElement("td");
+  value.textContent = run.o1.readback.result.administrativeState;
+  const outcome = document.createElement("td");
+  outcome.textContent = labels[run.requester_states.at(-1)];
+  row.append(name, value, outcome);
+  return row;
+}));
+
+setOptions(domain, [...new Set(runs.map(run => run.domain))]);
+domain.addEventListener("change", () => selectCase(domain.value));
+scenario.addEventListener("change", render);
+selectCase(comparisonRuns[0].domain, comparisonRuns[0].case);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+Cross-Layer Assurance for Agentic 5G/6G Networks
+Copyright 2026 Milind Gunjan
+
+Independent research. All of this work was done independently and is not
+associated with the author's work with his employer. It is not sponsored,
+reviewed or endorsed by any employer, and contains no employer or customer
+systems, data, code or architecture.
+
+Licensing
+  - Source code (agent/, src/, experiments/, tools/, tests/, lab/, deploy/,
+    slides/*.js, Makefile, pyproject.toml): Apache License 2.0 — see LICENSE.
+  - Retained evidence (evidence/), the manuscript and its figures (paper/),
+    the slides (slides/output/, slides/presenter-kit-session1.md) and the
+    written documentation (docs/, research/): Creative Commons Attribution 4.0
+    International — see LICENSE-EVIDENCE.
+
+Third-party components exercised by the laboratory (not redistributed here):
+  Open5GS 2.8.0 (AGPL-3.0), UERANSIM 3.3.0 (GPL-3.0), Qwen3 4B Instruct via
+  Ollama (Apache-2.0 model licence). They are fetched from their own sources
+  by lab/ at pinned commits and checksums.
+
+Retained evidence contains laboratory host paths and a local user name in
+provenance records. Retained evidence is never modified, so those strings are
+published as recorded.
