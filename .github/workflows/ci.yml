@@ -1,0 +1,18 @@
+name: CQR Cross-Layer Assurance Quick-Start CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Quick-start fixtures, contract binding & HTML parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run quick-start commands in temp directory and unit checks
+        run: python3 -m unittest discover -s tests -v

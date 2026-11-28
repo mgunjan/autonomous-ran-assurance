@@ -8,7 +8,7 @@ import time
 from agent.lifecycle import LifecycleError, digest, require
 from agent.operation_executor import OperationExecutor
 from agent.operation_journal import OperationJournal
-from agent.service_verification import verify_service
+from agent.service_verification import build_verification_contract, verify_service
 from controllers.common.owner import OwningController
 from controllers.common.permits import issue
 from controllers.core.forwarding_adapter import ForwardingAdapter
@@ -25,14 +25,17 @@ CELL_CONTRACT = "sim-o1-nrcelldu-v1"
 O1_DOMAIN = "O-RAN O1 simulation"
 ALTERNATE_CASE = "Same state, different writer"
 TIMEOUT_CASES = {"lost", "missing", "alternate"}
+REFUSED_PRECONDITION_CASES = {"stale_epoch", "target_replaced"}
 
 # Expected owner decision, requester states, effects and handoff eligibility.
 CASES = {
     "Verified recovery": ("steady", "applied", ["applied"], 1, True),
-    "Target replaced": ("stale", "refused", ["outcome_unknown"], 0, False),
+    "Service epoch advanced": ("stale_epoch", "refused", ["outcome_unknown"], 0, False),
+    "Target replaced": ("target_replaced", "refused", ["outcome_unknown"], 0, False),
     "Reply lost, receipt found": ("lost", "applied", ["outcome_unknown", "applied"], 1, True),
     "Reply lost, no receipt": ("missing", "unknown", ["outcome_unknown", "outcome_unknown"], 1, False),
     "Protected service harmed": ("harm", "applied", ["applied"], 1, False),
+    "Verification policy drifted": ("contract_mismatch", "applied", ["applied"], 1, False),
 }
 
 
@@ -136,7 +139,6 @@ class FixtureLink:
 
     def status(self, request):
         if self.mode in {"missing", "alternate"}:
-            # Model a history endpoint without usable receipt data.
             return {"operation": {"request": request}, "receipt": None}
         result = self.owner.status(request)
         self.receipt = result["receipt"]
@@ -170,8 +172,11 @@ def run_case(directory, domain, label, spec):
                 "service_epoch": EPOCH, "target": target_binding,
                 "observer": "fixture-inventory", "signal": "degraded"}
     proposal = {"action": action, "arguments": arguments, "evidence_sha256": digest(evidence)}
-    verification_profile = {"affected": ["Affected service"], "protected": ["Protected service"],
-                            "observer": OBSERVER, "minimum_sent": 20}
+    verification_profile = build_verification_contract(
+        affected=["Affected service"], protected=["Protected service"],
+        trusted_observers={OBSERVER}, max_age_ns=50,
+        minimum_duration_ns=100, minimum_sent=20,
+    )
     request = {
         "schema": "telco-operation-request-v1", "operation_id": "operation-1",
         "incident_id": "incident-1", "tenant_id": "fixture-tenant", "service_id": SERVICE,
@@ -188,8 +193,13 @@ def run_case(directory, domain, label, spec):
     key = b"demo-only-issuer-owner-key-do-not-deploy"
     issuer = "fixture-policy-gate"
     request, token = issue(request, key, issuer=issuer, ttl_ns=60_000_000_000)
-    if mode == "stale":
+
+    if mode == "stale_epoch":
         context["service_epoch"] = "service-generation-2"
+    elif mode == "target_replaced":
+        # Service epoch stays fixed at EPOCH while ONLY the underlying target version changes.
+        backend.version = digest({"rule": "replacement-v2"}) if domain == "5G core" else "fixture-rev-99"
+
     owner = OwningController(OperationJournal(directory / "owner.db", create=True), adapter,
                              key=key, issuer=issuer, owner_id=owner_id, policy_version=POLICY,
                              authority_epoch="authority-1", allowed_builds={BUILD},
@@ -200,13 +210,12 @@ def run_case(directory, domain, label, spec):
     try:
         executor.dispatch(request, token)
     except LifecycleError as error:
-        if mode != "stale" or error.code != "owner_precondition_changed":
+        if mode not in REFUSED_PRECONDITION_CASES or error.code != "owner_precondition_changed":
             raise
     except TimeoutError:
         if mode not in TIMEOUT_CASES:
             raise
     if mode == "alternate":
-        # A distinct authorized writer reaches the desired state independently.
         backend.unlock_cell()
     if o1_trace is not None:
         o1_trace["readback"] = {
@@ -221,8 +230,6 @@ def run_case(directory, domain, label, spec):
         reopened = OperationExecutor(OperationJournal(journal_path), link)
         states.append(reopened.reconcile(op_id)["state"])
 
-    # Deterministic synthetic samples driven by fixture state. Nanosecond windows
-    # are synthetic too, so the demo does not wait for a real sampling interval.
     baseline = link.receipt["observed_wall_ns"] if link.receipt else time.time_ns()
     measurements = []
     target_ready = (backend.administrative_state == "UNLOCKED") if o1_trace else bool(backend.effects)
@@ -233,12 +240,16 @@ def run_case(directory, domain, label, spec):
             "flow": flow, "start_wall_ns": baseline + 1, "end_wall_ns": baseline + 101,
             "sent": 20, "received": delivered, "send_errors": 0,
         })
+
+    eval_max_age_ns = 120 if mode == "contract_mismatch" else verification_profile["max_age_ns"]
     verification = verify_service(
         requests=[request], receipts=[link.receipt] if link.receipt else [],
         measurements=measurements, service_id=SERVICE, service_epoch=EPOCH,
         affected=verification_profile["affected"], protected=verification_profile["protected"],
-        trusted_observers={OBSERVER}, now_ns=baseline + 102, max_age_ns=50,
-        minimum_duration_ns=100, minimum_sent=verification_profile["minimum_sent"],
+        trusted_observers=set(verification_profile["trusted_observers"]), now_ns=baseline + 102,
+        max_age_ns=eval_max_age_ns,
+        minimum_duration_ns=verification_profile["minimum_duration_ns"],
+        minimum_sent=verification_profile["minimum_sent"],
     )
     observed = (link.decision, states, backend.effects, verification["verified"])
     expected = (expected_decision, expected_states, expected_effects, expected_verified)
@@ -247,10 +258,10 @@ def run_case(directory, domain, label, spec):
     return {
         "domain": domain, "case": label, "owner_decision": link.decision,
         "refusal_reason": link.reason, "requester_states": states, "fixture_effects": backend.effects,
-        "current_service_epoch": context["service_epoch"], "evidence": evidence, "proposal": proposal,
-        "request": request, "permit": token, "receipt": link.receipt,
-        "verification_profile": verification_profile, "measurements": measurements,
-        "verification": verification, "o1": o1_trace, "case_passed": True,
+        "current_service_epoch": context["service_epoch"], "current_target_version": backend.version,
+        "evidence": evidence, "proposal": proposal, "request": request, "permit": token,
+        "receipt": link.receipt, "verification_profile": verification_profile,
+        "measurements": measurements, "verification": verification, "o1": o1_trace, "case_passed": True,
     }
 
 
@@ -272,10 +283,7 @@ def check_readback_ambiguity(results):
     return {"cases": [applied["case"], alternate["case"]], "passed": True}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("demo-output"))
-    args = parser.parse_args()
+def generate_showcase(output_dir: Path) -> dict:
     results = []
     with TemporaryDirectory(prefix="rrsa-") as root:
         for domain in ("5G core", O1_DOMAIN):
@@ -287,18 +295,26 @@ def main():
                 directory.mkdir()
                 results.append(run_case(directory, domain, label, spec))
     comparison = check_readback_ambiguity(results)
-    trace = json.dumps({"schema": "rrsa-demo-traces-v2", "runs": results,
-                        "readback_comparison": comparison}, indent=2)
+    payload = {"schema": "rrsa-demo-traces-v2", "runs": results, "readback_comparison": comparison}
+    trace = json.dumps(payload, indent=2)
     template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
-    args.output.mkdir(parents=True, exist_ok=True)
-    (args.output / "RRSA-Demo.html").write_text(
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "RRSA-Demo.html").write_text(
         template.replace("__TRACE_DATA__", trace.replace("<", r"\u003c")), encoding="utf-8",
     )
-    (args.output / "RRSA-Traces.json").write_text(trace + "\n", encoding="utf-8")
-    for row in results:
+    (output_dir / "RRSA-Traces.json").write_text(trace + "\n", encoding="utf-8")
+    return payload
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=Path("demo-output"))
+    args = parser.parse_args()
+    payload = generate_showcase(args.output)
+    for row in payload["runs"]:
         print(f"PASS  {row['domain']:14}  {row['case']}")
     print("PASS  O-RAN O1 read-back cannot distinguish the two write histories")
-    print(f"{len(results)} scenarios and one comparison passed. Open {args.output / 'RRSA-Demo.html'}")
+    print(f"Wrote {args.output / 'RRSA-Demo.html'}")
 
 
 if __name__ == "__main__":
