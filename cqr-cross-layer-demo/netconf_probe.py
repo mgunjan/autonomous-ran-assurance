@@ -10,9 +10,9 @@ NC = "urn:ietf:params:xml:ns:netconf:base:1.0"
 CAP = "urn:ietf:params:netconf:base:1.0"
 FRAME = b"]]>]]>"
 MODEL = (
-    ("me", "urn:3gpp:sa5:_3gpp-common-managed-element", "ManagedElement", "odu-1"),
-    ("du", "urn:3gpp:sa5:_3gpp-nr-nrm-gnbdufunction", "GNBDUFunction", "du-1"),
-    ("cell", "urn:3gpp:sa5:_3gpp-nr-nrm-nrcelldu", "NRCellDU", "cell-17"),
+    ("me", "urn:mgunjan:autonomous-ran-assurance:managed-element", "ManagedElement", "odu-1"),
+    ("du", "urn:mgunjan:autonomous-ran-assurance:gnbdufunction", "GNBDUFunction", "du-1"),
+    ("cell", "urn:mgunjan:autonomous-ran-assurance:nrcelldu", "NRCellDU", "cell-17"),
 )
 ET.register_namespace("nc", NC)
 for prefix, namespace, _, _ in MODEL:
