@@ -245,30 +245,24 @@ def default_ues() -> list[UeSpec]:
 
 
 def _try_load_maveric_radp() -> dict[str, Any] | None:
-    """Attempt dynamic import of LF Connectivity MAVERIC (radp) primitives."""
+    """Attempt dynamic import of LF Connectivity MAVERIC ``perform_attachment``."""
     try:
         cell_sel = importlib.import_module("radp.digital_twin.utils.cell_selection")
-        cco_mod = importlib.import_module("apps.coverage_capacity_optimization.cco_engine")
-        bayes_mod = importlib.import_module("radp.digital_twin.rf.bayesian.bayesian_engine")
         perform_attachment = getattr(cell_sel, "perform_attachment")
-        cco_engine_cls = getattr(cco_mod, "CcoEngine")
-        bdt_cls = getattr(bayes_mod, "BayesianDigitalTwin")
     except Exception:
         return None
     return {
         "perform_attachment": perform_attachment,
-        "CcoEngine": cco_engine_cls,
-        "BayesianDigitalTwin": bdt_cls,
     }
 
 
 def _compute_rsrp_dbm(cell: CellSpec, ue: UeSpec) -> float:
-    """Deterministic 3GPP TR 38.901-style 3.5 GHz UMa pathloss + 3D sector antenna pattern."""
+    """Simplified 3.5 GHz log-distance pathloss (32.4 + 20*log10(f) + 31.5*log10(d)) + 3D sector antenna pattern."""
     dx = ue.x_m - cell.x_m
     dy = ue.y_m - cell.y_m
     d_2d = max(math.hypot(dx, dy), 12.0)
 
-    # 3GPP UMa NLOS-like macro propagation at 3.5 GHz
+    # Simplified UMi-like NLOS log-distance propagation at 3.5 GHz
     fc_ghz = 3.5
     pl_db = 32.4 + 20.0 * math.log10(fc_ghz) + 31.5 * math.log10(d_2d)
 
@@ -319,31 +313,44 @@ class MavericRfTwin:
 
         unlocked = [c for c in cells.values() if c.admin_state == "UNLOCKED"]
         if not unlocked:
-            return self._evaluate_builtin(cells, backend_override="maveric-radp")
+            return self._evaluate_builtin(cells, backend_override="builtin-3gpp-rf")
 
+        coord_to_ue = {(round(ue.x_m, 6), round(ue.y_m, 6)): ue for ue in self.ues}
         rows = []
         for ue in self.ues:
             for cell in unlocked:
                 rows.append(
                     {
-                        "ue_id": ue.ue_id,
-                        "cell_id": cell.cell_id,
-                        "rsrp_dbm": _compute_rsrp_dbm(cell, ue),
                         "lon": ue.x_m,
                         "lat": ue.y_m,
+                        "cell_id": cell.cell_id,
+                        "rxpower_dbm": _compute_rsrp_dbm(cell, ue),
                     }
                 )
-        df = pd.DataFrame(rows)
+        ue_prediction_data = pd.DataFrame(rows)
+        topology = pd.DataFrame(
+            [
+                {
+                    "cell_id": cell.cell_id,
+                    "cell_carrier_freq_mhz": 3500.0,
+                }
+                for cell in unlocked
+            ]
+        )
         perform_attachment = self._radp_symbols["perform_attachment"]
-        attached_df = perform_attachment(df)
+        attached_df = perform_attachment(ue_prediction_data, topology)
         attachments = []
         for _, row in attached_df.iterrows():
+            loc_key = (round(float(row["loc_x"]), 6), round(float(row["loc_y"]), 6))
+            ue_obj = coord_to_ue.get(loc_key)
             attachments.append(
                 {
-                    "ue_id": str(row.get("ue_id")),
+                    "ue_id": ue_obj.ue_id if ue_obj is not None else f"{loc_key[0]},{loc_key[1]}",
                     "cell_id": str(row.get("cell_id")),
                     "rsrp_dbm": float(row.get("rsrp_dbm", -130.0)),
                     "sinr_db": float(row.get("sinr_db", -10.0)),
+                    "demand_mbps": ue_obj.demand_mbps if ue_obj is not None else 36.0,
+                    "slice_snssai": ue_obj.slice_snssai if ue_obj is not None else "1-010203",
                 }
             )
         return self._aggregate_kpis(cells, attachments, backend="maveric-radp")
