@@ -38,6 +38,7 @@ As mobile networks evolve from **O-RAN** toward **AI-RAN** and **6G**, SMO rApps
 | **Rust O1 / NETCONF Reference Server** | **[`mgunjan/o1-netconfd-rs`](https://github.com/mgunjan/o1-netconfd-rs)** | Author-built, zero-C-dependency Rust NETCONF-over-SSH server (`14686f9`, `tokio` + `russh` + `redb` ACID WAL, `35/35` locked CI tests passing, custom extensions isolated in `urn:mgunjan:o1-netconfd-rs:*`) demonstrating that a session-bound provenance profile achieves `7/7` exact attribution (`0` misattributions) across server-process restarts. Excluded from independent-implementation claims under Rule 4. |
 | **Cross-Layer Service Assurance (`AuthZ` + `Q1 / Q2 / Q3`)** | **[`./cqr-cross-layer-demo`](./cqr-cross-layer-demo)** | Runnable 15-scenario CQR-derived fixture suite across **5G Core** and **O-RAN O1** (`rrsa_demo.py`), interactive trace viewer (`RRSA-Demo.html`), and local `RFC 6242` framing probe (`netconf_probe.py`), verifying independent target-version replacement, epoch pinning, and cryptographic verification-policy binding. |
 | **Track 2: MAVERIC RF Digital Twin + O1 Closed-Loop Bridge** | **[`maveric_rf_twin.py`](./maveric_rf_twin.py)** · **[`maveric_o1_bridge.py`](./maveric_o1_bridge.py)** | Connects `o1-netconfd-rs --southbound-sock` (`AF_UNIX` NDJSON `validate -> apply -> abort`) to a 3-cell / 30-UE RF Digital Twin (`MavericRfTwin`, supporting LF Connectivity MAVERIC `radp` when installed or zero-dependency `builtin-3gpp-rf` fallback) and verifies 4 multi-rApp (`rapp_es` vs `rapp_lb`) closed-loop scenarios (`H1`, `H2`, `#27 If-Match`, and `T4 / Q3` RF coverage collapse + rollback) over `Q1 + Q2 + Q3`. |
+| **Cross-Interface E3 (dApp) + O1 (rApp) Bridge** | **[`e3_o1_bridge.py`](./e3_o1_bridge.py)** | Implements an E3AP JSON-over-POSIX (`AF_UNIX`) bridge modeled on `wineslab/libe3` (`PosixConnector` + `JsonEncoder`, `E3Agent` roles `RAN` and `DAPP`, using `libe3` Python SWIG bindings when installed or zero-dependency `builtin-e3ap-posix-json` fallback) wired to `o1-netconfd-rs` and `MavericRfTwin` across 3 scenarios (`E3-H2` backhaul stall, `E3-LEASE` priority protection, and `E3-PRB-UNION` widening-only blanking + `Q3`). |
 
 ---
 
@@ -60,14 +61,17 @@ Requires Python 3.10+ (standard library only):
 python3 cqr-cross-layer-demo/rrsa-demo/rrsa_demo.py --output /tmp/cqr-showcase
 python3 cqr-cross-layer-demo/netconf_probe.py --output /tmp/cqr-showcase/NETCONF-Transcripts.json
 python3 maveric_o1_bridge.py
+python3 e3_o1_bridge.py
 python3 -m unittest discover -s tests -v
 ```
 
-To run Track 2 live over SSH2 against a local `o1-netconfd-rs` build (with `paramiko` installed):
+To run Track 2 or the E3+O1 bridge live over SSH2 against a local `o1-netconfd-rs` build (with `paramiko` installed):
 
 ```bash
 O1_NETCONFD_BIN=../o1-netconfd-rs/target/debug/o1-netconfd-rs \
   python3 maveric_o1_bridge.py --mode live-ssh --json
+O1_NETCONFD_BIN=../o1-netconfd-rs/target/debug/o1-netconfd-rs \
+  python3 e3_o1_bridge.py --mode live-ssh --json
 ```
 
 ---
