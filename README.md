@@ -53,16 +53,22 @@ As mobile networks evolve from **O-RAN** toward **AI-RAN** and **6G**, SMO rApps
 
 ---
 
-## Quick Start: Run & Verify Locally
+## 30-Second Quickstart
 
-Requires Python 3.10+ (standard library only):
+**Host (Python 3.10+ stdlib only — zero external dependencies):**
 
 ```bash
+python3 -m unittest discover -s tests -v
+python3 maveric_o1_bridge.py --json
+python3 e3_o1_bridge.py --json
 python3 cqr-cross-layer-demo/rrsa-demo/rrsa_demo.py --output /tmp/cqr-showcase
 python3 cqr-cross-layer-demo/netconf_probe.py --output /tmp/cqr-showcase/NETCONF-Transcripts.json
-python3 maveric_o1_bridge.py
-python3 e3_o1_bridge.py
-python3 -m unittest discover -s tests -v
+```
+
+**Real LF Connectivity MAVERIC in Docker (CPU-only PyTorch + GPyTorch + `lf-connectivity/maveric`):**
+
+```bash
+./docker/run_maveric_tests.sh
 ```
 
 To run Track 2 or the E3+O1 bridge live over SSH2 against a local `o1-netconfd-rs` build (with `paramiko` installed):
@@ -73,6 +79,16 @@ O1_NETCONFD_BIN=../o1-netconfd-rs/target/debug/o1-netconfd-rs \
 O1_NETCONFD_BIN=../o1-netconfd-rs/target/debug/o1-netconfd-rs \
   python3 e3_o1_bridge.py --mode live-ssh --json
 ```
+
+---
+
+## Honesty Matrix: Implemented vs. Built-in RF Model vs. Real MAVERIC Docker
+
+| Layer / Capability | Implemented | Built-in RF Model (Default Host Run) | Real MAVERIC Docker (`./docker/run_maveric_tests.sh`) |
+| :--- | :--- | :--- | :--- |
+| **O1 / NETCONF Provenance & `If-Match` / `Q1 + Q2`** | Real `AF_UNIX` two-phase southbound protocol (`validate -> apply -> abort`), `tx_id` / `writer_principal` provenance, and CQR `Q3` contract verification in `maveric_o1_bridge.py` & `e3_o1_bridge.py`. | Uses the in-process NETCONF server unless `O1_NETCONFD_BIN` and `paramiko` are present for live SSH2 against `o1-netconfd-rs`. | Runs with `paramiko` + `ncclient` installed in `python:3.10-slim` (unit tests exercise in-process mode unless `O1_NETCONFD_BIN` is mounted). |
+| **RF Digital Twin (`MavericRfTwin`)** | Dynamic backend loader in `maveric_rf_twin.py` with `backend="maveric-radp"` or `backend="builtin-3gpp-rf"`. | Default host runs (without `radp` installed) use the deterministic 3-cell / 30-UE `builtin-3gpp-rf` 3GPP-style propagation & attachment model. | Clones `https://github.com/lf-connectivity/maveric.git` into `/opt/maveric` (`PYTHONPATH=/opt/maveric:/workspace`) with CPU-only `torch`, `gpytorch`, `numpy`, `pandas`, `scipy`, `scikit-learn`, enabling real MAVERIC imports (`BayesianDigitalTwin` + `perform_attachment` + `CcoEngine`) and `backend="maveric-radp"` cell attachment. |
+| **E3 (dApp) + PRB Blanking Union** | Real `AF_UNIX` JSON-over-POSIX E3AP transport (`E3Agent`), lease priority protection, and widening-only PRB mask union in `e3_o1_bridge.py`. | Uses `builtin-e3ap-posix-json` when `wineslab/libe3` SWIG bindings (`libe3py`) are not installed. | Runs the full `tests/` suite inside the MAVERIC container alongside `test_e3_o1_bridge.py` and `test_quickstart_ci.py`. |
 
 ---
 
